@@ -11,6 +11,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
     console.error(error);
   }, [error]);
 
+  
   return (
     <section className="container-x grid min-h-[80dvh] place-items-center pt-28 pb-16">
       <div className="card max-w-xl p-10 text-center sm:p-14">
