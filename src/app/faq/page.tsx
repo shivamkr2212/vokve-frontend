@@ -6,10 +6,12 @@ import { Icon } from '@/components/ui/Icon';
 import { RichText } from '@/components/ui/RichText';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { getFaqPage, getSiteConfig } from '@/lib/content';
+import { faqGraph, pageMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/ui/JsonLd';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getFaqPage();
-  return { title: page.seo.title, description: page.seo.description, alternates: { canonical: '/faq' } };
+  const [page, site] = await Promise.all([getFaqPage(), getSiteConfig()]);
+  return pageMetadata(page.seo, '/faq', site);
 }
 
 export default async function FaqPage() {
@@ -23,6 +25,7 @@ export default async function FaqPage() {
 
   return (
     <>
+      <JsonLd data={faqGraph(site, page.items)} />
       <PageHero eyebrow={page.hero.eyebrow} title={page.hero.title} subtitle={page.hero.subtitle} />
       <section className="container-x pb-12">
         <div className="max-w-4xl">

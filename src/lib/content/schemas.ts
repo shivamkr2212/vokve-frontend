@@ -54,7 +54,12 @@ export type ContentLink = z.infer<typeof linkSchema>;
 export const seoSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
+  /** The picture a shared link to this page shows; null uses the site's. */
+  image: z.url().nullable().default(null),
+  /** Asks search engines not to list the page, and leaves it out of the sitemap. */
+  noindex: z.boolean().default(false),
 });
+export type PageSeo = z.infer<typeof seoSchema>;
 
 const sectionHead = z.object({
   /** The short section name above the title ("How it works"); null for none. */
@@ -94,6 +99,18 @@ export const siteConfigSchema = z.object({
     defaultTitle: z.string().min(1),
     description: z.string().min(1),
     keywords: z.array(z.string()),
+    /** The share picture for a page with none of its own; null draws the card at /og. */
+    shareImage: z.url().nullable().default(null),
+    twitterHandle: z.string().nullable().default(null),
+    /** Off: every page is noindex and robots.txt turns crawlers away. */
+    indexing: z.boolean().default(true),
+    verification: z
+      .object({ google: z.string().nullable().default(null), bing: z.string().nullable().default(null) })
+      .default({ google: null, bing: null }),
+    /** schema.org JSON-LD: the organisation, the site, the app, and the FAQ. */
+    structuredData: z
+      .object({ show: z.boolean().default(true), appCategory: z.string().default('HealthApplication') })
+      .default({ show: true, appCategory: 'HealthApplication' }),
   }),
   company: z.object({
     legalName: z.string().min(1),
@@ -219,7 +236,7 @@ const daySampleSchema = z.object({
 });
 
 /** The home page's sections below the hero, in the order they shipped. */
-export const HOME_SECTIONS = ['stats', 'howItWorks', 'features', 'challenges', 'fairPlay', 'privacy', 'faq', 'download'] as const;
+export const HOME_SECTIONS = ['stats', 'comingSoon', 'howItWorks', 'features', 'challenges', 'fairPlay', 'privacy', 'faq', 'download'] as const;
 
 export const homePageSchema = z.object({
   seo: seoSchema,
@@ -574,3 +591,145 @@ export const invitePageSchema = z.object({
   codePattern: z.string(),
 });
 export type InvitePage = z.infer<typeof invitePageSchema>;
+
+// ─── GET /site/seasonal — what the site wears right now ────────────────────
+
+/**
+ * The festive looks this build can draw (`components/festive`). A name it
+ * does not know — a look the backend added before this site was redeployed —
+ * is served as no look at all rather than failing the page.
+ */
+export const FESTIVALS = ['newyear', 'republic', 'holi', 'eid', 'independence', 'diwali', 'christmas', 'celebration'] as const;
+export type Festival = (typeof FESTIVALS)[number];
+
+const bannerSchema = z.object({
+  /** The banner's name and a fingerprint of its words: what "closed" is remembered by. */
+  key: z.string().min(1),
+  placement: z.enum(['bar', 'home', 'popup']),
+  style: z.enum(['brand', 'dark', 'soft', 'festive']).catch('brand'),
+  badge: z.string().nullable(),
+  title: z.string().min(1),
+  text: z.string().nullable(),
+  link: linkSchema.nullable(),
+  image: z.url().nullable(),
+  icon: iconName.nullable(),
+  /** The instant counted down to; null for none. */
+  countdownTo: z.iso.datetime({ offset: true }).nullable(),
+  dismissible: z.boolean(),
+  homeOnly: z.boolean(),
+  delaySeconds: z.number().int().min(0),
+});
+export type Banner = z.infer<typeof bannerSchema>;
+
+/** Banners of a placement this build does not know are dropped, not fatal. */
+const lenientBanners = z.array(z.unknown()).transform(items =>
+  items.flatMap(item => {
+    const parsed = bannerSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  }),
+);
+
+export const countdownWordsSchema = z.object({
+  days: z.string(),
+  hours: z.string(),
+  minutes: z.string(),
+  seconds: z.string(),
+});
+export type CountdownWords = z.infer<typeof countdownWordsSchema>;
+
+export const seasonalSchema = z.object({
+  festive: z
+    .object({
+      festival: z.enum(FESTIVALS),
+      greeting: z.string().nullable(),
+      link: linkSchema.nullable(),
+      strength: z.enum(['gentle', 'lively']).catch('gentle'),
+      where: z.enum(['everywhere', 'home']).catch('everywhere'),
+    })
+    .nullable()
+    .catch(null),
+  banners: lenientBanners,
+  words: countdownWordsSchema.extend({ close: z.string() }),
+  /** When this next changes by itself; the read is re-made then. */
+  nextChangeAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type Seasonal = z.infer<typeof seasonalSchema>;
+export type FestiveLook = NonNullable<Seasonal['festive']>;
+
+// ─── GET /site/pages/coming-soon ────────────────────────────────────────────
+
+export const FEATURE_STATUSES = ['planned', 'building', 'testing', 'ready'] as const;
+
+export const comingSoonPageSchema = z.object({
+  seo: seoSchema,
+  hero: z.object({
+    eyebrow: z.string().nullable(),
+    title: z.string().min(1),
+    highlight: z.string().nullable(),
+    subtitle: z.string(),
+  }),
+  launch: z.object({
+    date: z.string().nullable(),
+    /** The instant the countdown runs to; null for no countdown. */
+    at: z.iso.datetime({ offset: true }).nullable(),
+    launched: z.boolean(),
+    note: z.string().nullable(),
+    launchedText: z.string().min(1),
+    words: countdownWordsSchema,
+  }),
+  /** The "Notify me" form; its sign-ups land on the panel's Waitlist page. Null hides it. */
+  waitlist: z
+    .object({
+      title: z.string().min(1),
+      subtitle: z.string().nullable(),
+      emailLabel: z.string().min(1),
+      emailPlaceholder: z.string().nullable(),
+      nameLabel: z.string().nullable(),
+      platformLabel: z.string().nullable(),
+      androidLabel: z.string().min(1),
+      iosLabel: z.string().min(1),
+      submitLabel: z.string().min(1),
+      sendingLabel: z.string().min(1),
+      successTitle: z.string().min(1),
+      successBody: z.string(),
+      errorBody: z.string(),
+      rateLimitedBody: z.string(),
+      consent: z.string().nullable(),
+      /** "{count} people are already waiting"; with `count` null it is not shown. */
+      countText: z.string().nullable(),
+      countMinimum: z.number().int(),
+      count: z.number().int().nonnegative().nullable(),
+    })
+    .nullable(),
+  features: sectionHead.extend({
+    items: z.array(
+      z.object({
+        icon: iconName,
+        title: z.string().min(1),
+        body: z.string(),
+        status: z.enum(FEATURE_STATUSES).catch('planned'),
+        eta: z.string().nullable(),
+      }),
+    ),
+  }),
+  statusWords: z.object({ planned: z.string(), building: z.string(), testing: z.string(), ready: z.string() }),
+  share: z
+    .object({
+      title: z.string().min(1),
+      body: z.string().nullable(),
+      message: z.string().min(1),
+      buttonLabel: z.string().min(1),
+      copiedLabel: z.string().min(1),
+    })
+    .nullable(),
+  /** The short version under the home page's headline (home section `comingSoon`). */
+  home: z.object({
+    eyebrow: z.string().nullable(),
+    title: z.string().min(1),
+    subtitle: z.string().nullable(),
+    items: z.number().int().min(0),
+    cta: linkSchema,
+  }),
+});
+export type ComingSoonPage = z.infer<typeof comingSoonPageSchema>;
+export type WaitlistCopy = NonNullable<ComingSoonPage['waitlist']>;

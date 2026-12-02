@@ -1,11 +1,12 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageHero } from '@/components/ui/blocks';
-import { getLicensesPage } from '@/lib/content';
+import { getLicensesPage, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getLicensesPage();
-  return { title: page.seo.title, description: page.seo.description, alternates: { canonical: '/licenses' } };
+  const [page, site] = await Promise.all([getLicensesPage(), getSiteConfig()]);
+  return pageMetadata(page.seo, '/licenses', site);
 }
 
 export default async function LicensesPage() {

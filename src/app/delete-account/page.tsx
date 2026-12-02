@@ -3,11 +3,12 @@ import type { Metadata } from 'next';
 import { FaqDisclosure, PageHero, PathChips } from '@/components/ui/blocks';
 import { Icon } from '@/components/ui/Icon';
 import { getDeletionGuide, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 import { cx, formatDate, pad2 } from '@/lib/format';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const guide = await getDeletionGuide();
-  return { title: guide.seo.title, description: guide.seo.description, alternates: { canonical: '/delete-account' } };
+  const [guide, site] = await Promise.all([getDeletionGuide(), getSiteConfig()]);
+  return pageMetadata(guide.seo, '/delete-account', site);
 }
 
 export default async function DeleteAccountPage() {

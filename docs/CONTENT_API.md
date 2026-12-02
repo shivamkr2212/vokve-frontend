@@ -34,6 +34,8 @@ A `404` on a document makes that page a 404; any other non-2xx fails the read.
 | `/site/pages/contact` | `contactPageSchema` | `mock/pages.ts` → `contactPage` | `/contact` | Website › Contact |
 | `/site/pages/licenses` | `licensesPageSchema` | `mock/pages.ts` → `licensesPage` | `/licenses` | Website › Open-source licences |
 | `/site/pages/invite` | `invitePageSchema` | `mock/pages.ts` → `invitePage` | `/r/:code` (share links) | Website › Invite link |
+| `/site/pages/coming-soon` | `comingSoonPageSchema` | `mock/seasonal.ts` → `comingSoonPage` | `/coming-soon`, and the home section `comingSoon` | Website › Coming soon |
+| `/site/seasonal` | `seasonalSchema` | `mock/seasonal.ts` → `seasonal` | every page: the festive look, the banners | Website › Festive looks, Website › Banners |
 
 And one write:
 
@@ -52,6 +54,59 @@ sends the visitor's address as `x-vokve-visitor-ip` with
 limits this server as one visitor. The form also has a hidden honeypot box
 and drops anything sent faster than a person could type it. Its words —
 labels, topics, the thank-you — are `contactPageSchema.form` (null hides it).
+
+And the launch waitlist, sent the same way:
+
+```
+POST {VOKVE_API_URL or VOKVE_CONTENT_API_URL}/site/waitlist
+```
+
+`app/coming-soon/actions.ts`, a server action, from the "Notify me" form on
+`/coming-soon` and the home page. Body: `email`, `name?`, `platform?`
+(`android`/`ios`), `page?`. Lands on the panel's **Waitlist** page. Answers
+`201 { joined: true }` alike for a new address, one already on the list and
+a bot's; `422` with `details.email`; `429` per visitor. Same visitor-address
+headers and honeypot as the contact form.
+
+## Festive looks, banners and the launch
+
+`GET /site/seasonal` is what the site wears **right now**, decided by the
+backend in India time:
+
+- `festive` — the look on today (`newyear`, `republic`, `holi`, `eid`,
+  `independence`, `diwali`, `christmas`, `celebration`) with its greeting,
+  `strength` (`gentle`/`lively`) and `where` (`everywhere`/`home`); null for
+  none. A name this build cannot draw is read as null. Drawn by
+  `components/festive`: a garland hanging from the header and a canvas of
+  pieces behind the page (one still frame under reduced motion).
+- `banners` — only the ones on: at most one `bar` (above the header), any
+  number of `home` cards (under the hero), at most one `popup` (corner, after
+  `delaySeconds`; `homeOnly` ones are drawn by the home page). `key` is the
+  banner's name plus a hash of its words: a closed banner is remembered by it
+  in `localStorage` (`vokve-closed`), copied onto `<html data-closed>` before
+  the first paint, so a closed strip never flashes and new words bring it
+  back. `countdownTo` is an instant (null once passed). Unknown placements
+  are dropped.
+- `nextChangeAt` — when any of that next changes by itself. `getSeasonal()`
+  caches until then (at least a minute, at most the usual hour), so a look
+  starts at midnight rather than within the hour after.
+
+`GET /site/pages/coming-soon` carries `launch.at` (the countdown's instant,
+midnight IST of the launch day) and `waitlist.count` (null below the panel's
+minimum). The countdown is filled in on the visitor's screen, never on the
+server.
+
+## Search engines
+
+`config.seo` also carries `shareImage`, `twitterHandle`, `indexing` (false →
+every page `noindex`, robots.txt `Disallow: /`, an empty sitemap),
+`verification.{google,bing}` and `structuredData.{show,appCategory}`. Every
+page's `seo` has `image` (its share picture) and `noindex` (also leaves the
+sitemap). `lib/seo.ts` turns them into metadata and JSON-LD: Organization,
+WebSite and MobileApplication on every page, FAQPage on `/faq`,
+BreadcrumbList on documents. With no share picture set, links show the card
+drawn at `/og` (a route, not `opengraph-image`, which would outrank the
+panel's pictures).
 
 ## Documents
 
@@ -163,7 +218,8 @@ Content-Type: application/json
 
 Tags: `site` (everything), `site:config`, `site:home`, `site:about`,
 `site:legal`, `site:legal:<slug>`, `site:faq`, `site:contact`,
-`site:deletion`, `site:licenses`, `site:invite`, `site:company` (every page
+`site:deletion`, `site:licenses`, `site:invite`, `site:seasonal`,
+`site:coming-soon`, `site:company` (every page
 that shows a contact detail — which is every page). An empty body refreshes
 everything. Without `CONTENT_REVALIDATE_SECRET` set, the route answers 404.
 The panel's "Refresh the website now" sends `site`.

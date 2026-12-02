@@ -3,16 +3,18 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { LegalToc } from '@/components/client/LegalToc';
 import { PageHero, QuestionsCard } from '@/components/ui/blocks';
+import { JsonLd } from '@/components/ui/JsonLd';
 import { RichText } from '@/components/ui/RichText';
 import { getLegalDocument, getSiteConfig } from '@/lib/content';
 import type { LegalBlock } from '@/lib/content/schemas';
 import { cx, formatDate, pad2 } from '@/lib/format';
+import { breadcrumbGraph, pageMetadata, plainText } from '@/lib/seo';
 
 /** Metadata for a policy page, from the document itself. */
 export async function legalMetadata(slug: string, path: string): Promise<Metadata> {
-  const doc = await getLegalDocument(slug);
+  const [doc, site] = await Promise.all([getLegalDocument(slug), getSiteConfig()]);
   if (!doc) return {};
-  return { title: doc.title, description: doc.summary, alternates: { canonical: path } };
+  return pageMetadata({ title: doc.title, description: plainText(doc.summary), image: null, noindex: false }, path, site);
 }
 
 function Block({ block }: { block: LegalBlock }) {
@@ -113,6 +115,12 @@ export async function LegalDocumentView({ slug }: { slug: string }) {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbGraph(site, [
+          { name: site.brand.name, path: '/' },
+          { name: doc.title, path: `/${doc.slug}` },
+        ])}
+      />
       <PageHero eyebrow={doc.eyebrow} title={doc.title} subtitle={doc.summary}>
         <span className="chip">
           {labels.lastUpdated} {formatDate(doc.updatedAt)}

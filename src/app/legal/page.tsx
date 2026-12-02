@@ -4,11 +4,12 @@ import { PageHero } from '@/components/ui/blocks';
 import { Icon } from '@/components/ui/Icon';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { getLegalIndex, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 import { formatDate } from '@/lib/format';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const index = await getLegalIndex();
-  return { title: index.seo.title, description: index.seo.description, alternates: { canonical: '/legal' } };
+  const [index, site] = await Promise.all([getLegalIndex(), getSiteConfig()]);
+  return pageMetadata(index.seo, '/legal', site);
 }
 
 export default async function LegalHubPage() {

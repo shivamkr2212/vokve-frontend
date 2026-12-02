@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { CornerPopup, HomeBanners } from '@/components/banners/Banners';
+import { ComingSoonTeaser } from '@/components/coming-soon/ComingSoon';
+import { FestiveSky } from '@/components/festive/FestiveSky';
 import {
   Challenges,
   Download,
@@ -11,23 +14,24 @@ import {
   PrivacyPromise,
   StatsStrip,
 } from '@/components/home/sections';
-import { getHomePage, getSiteConfig } from '@/lib/content';
+import { getComingSoonPage, getHomePage, getSeasonal, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getHomePage();
-  return {
-    title: { absolute: page.seo.title },
-    description: page.seo.description,
-    alternates: { canonical: '/' },
-  };
+  const [page, site] = await Promise.all([getHomePage(), getSiteConfig()]);
+  return pageMetadata(page.seo, '/', site, { absoluteTitle: true });
 }
 
 export default async function HomePage() {
-  const [page, site] = await Promise.all([getHomePage(), getSiteConfig()]);
+  const [page, site, seasonal] = await Promise.all([getHomePage(), getSiteConfig(), getSeasonal()]);
+  const look = seasonal.festive;
+  // Read only when the section is on, so a hidden launch section costs nothing.
+  const comingSoon = page.sections.includes('comingSoon') ? await getComingSoonPage() : null;
 
   // The hero is always first; below it, the sections the panel shows, in its order.
   const sections: Record<string, () => ReactNode> = {
     stats: () => <StatsStrip key="stats" stats={page.stats} trust={page.hero.trust} />,
+    comingSoon: () => (comingSoon ? <ComingSoonTeaser key="comingSoon" page={comingSoon} siteUrl={site.seo.siteUrl} /> : null),
     howItWorks: () => <HowItWorks key="howItWorks" section={page.howItWorks} />,
     features: () => <Features key="features" section={page.features} />,
     challenges: () => <Challenges key="challenges" section={page.challenges} />,
@@ -40,8 +44,11 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero hero={page.hero} announcement={site.announcement} />
+      {look && look.where === 'home' ? <FestiveSky festival={look.festival} strength={look.strength} /> : null}
+      <Hero hero={page.hero} announcement={site.announcement} look={look} />
+      <HomeBanners seasonal={seasonal} />
       <div className="home-flow">{shown.map(id => sections[id]!())}</div>
+      <CornerPopup seasonal={seasonal} onHome />
     </>
   );
 }

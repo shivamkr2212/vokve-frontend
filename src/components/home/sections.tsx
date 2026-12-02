@@ -6,18 +6,30 @@ import { CoinMark, LogoMark } from '@/components/ui/Logo';
 import { RichText } from '@/components/ui/RichText';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { StoreButtons } from '@/components/ui/StoreButtons';
-import type { HomePage, SiteConfig } from '@/lib/content/schemas';
+import { FestiveGlyph } from '@/components/festive/Garland';
+import { festiveGradient } from '@/components/festive/palettes';
+import type { Festival, FestiveLook, HomePage, SiteConfig } from '@/lib/content/schemas';
 import { cx, pad2 } from '@/lib/format';
 import { DayChart } from './DayChart';
 import { TodayCard } from './TodayCard';
 
-function Headline({ title, highlight }: { title: string; highlight: string | null }) {
+/**
+ * A headline with one part set in the brand red — or, while a festive look
+ * is on, in the festival's colours.
+ */
+export function Headline({ title, highlight, festive = null }: { title: string; highlight: string | null; festive?: Festival | null }) {
   const at = highlight ? title.indexOf(highlight) : -1;
   if (!highlight || at < 0) return title;
   return (
     <>
       {title.slice(0, at)}
-      <span className="text-brand-ink">{highlight}</span>
+      {festive ? (
+        <span className="festive-text" style={{ ['--festive-gradient' as string]: festiveGradient(festive) }}>
+          {highlight}
+        </span>
+      ) : (
+        <span className="text-brand-ink">{highlight}</span>
+      )}
       {title.slice(at + highlight.length)}
     </>
   );
@@ -47,10 +59,48 @@ function Announcement({ announcement }: { announcement: NonNullable<SiteConfig['
   );
 }
 
-export function Hero({ hero, announcement }: { hero: HomePage['hero']; announcement: SiteConfig['announcement'] }) {
+/** While a festive look is on: its greeting, with the festival's mark, above the headline. */
+function Greeting({ look }: { look: FestiveLook & { greeting: string } }) {
+  const body = (
+    <>
+      <FestiveGlyph festival={look.festival} className="size-5 shrink-0" />
+      <span className="font-medium text-ink">{look.greeting}</span>
+      {look.link ? (
+        <span className="inline-flex items-center gap-1 text-ink-2">
+          {look.link.label}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
+      ) : null}
+    </>
+  );
+  const className = 'inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]';
+  return look.link ? (
+    <SmartLink href={look.link.href} className={cx(className, 'rounded-md transition-opacity hover:opacity-80')}>
+      {body}
+    </SmartLink>
+  ) : (
+    <p className={className}>{body}</p>
+  );
+}
+
+export function Hero({
+  hero,
+  announcement,
+  look = null,
+}: {
+  hero: HomePage['hero'];
+  announcement: SiteConfig['announcement'];
+  look?: FestiveLook | null;
+}) {
+  const greeting = look?.greeting ? { ...look, greeting: look.greeting } : null;
   return (
     <section className="container-x grid grid-cols-1 items-center gap-16 pt-12 pb-20 sm:pt-16 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12 lg:py-16">
       <div className="max-w-xl">
+        {greeting ? (
+          <div className="enter mb-6 [--i:0]">
+            <Greeting look={greeting} />
+          </div>
+        ) : null}
         {announcement ? (
           <div className="enter mb-10 [--i:0]">
             <Announcement announcement={announcement} />
@@ -58,7 +108,7 @@ export function Hero({ hero, announcement }: { hero: HomePage['hero']; announcem
         ) : null}
         {hero.eyebrow ? <p className="section-label enter mb-4 [--i:0]">{hero.eyebrow}</p> : null}
         <h1 className="enter text-[clamp(2.5rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em] text-ink [--i:1]">
-          <Headline title={hero.title} highlight={hero.highlight} />
+          <Headline title={hero.title} highlight={hero.highlight} festive={look?.festival ?? null} />
         </h1>
         <p className="enter mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-2 sm:text-xl [--i:2]">{hero.subtitle}</p>
         <div className="enter mt-10 flex flex-wrap gap-3 [--i:3]">

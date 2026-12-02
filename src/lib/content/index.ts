@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import * as mock from '@/content/mock';
 import {
   aboutPageSchema,
+  comingSoonPageSchema,
   contactPageSchema,
   deletionGuideSchema,
   faqPageSchema,
@@ -11,6 +12,7 @@ import {
   legalDocumentSchema,
   legalIndexSchema,
   licensesPageSchema,
+  seasonalSchema,
   siteCompanySchema,
   siteConfigSchema,
   type SiteCompany,
@@ -36,6 +38,8 @@ export const CONTENT_TAGS = [
   'site:licenses',
   'site:invite',
   'site:company',
+  'site:seasonal',
+  'site:coming-soon',
 ] as const;
 export type ContentTag = (typeof CONTENT_TAGS)[number];
 
@@ -136,4 +140,29 @@ export async function getInvitePage() {
   cacheLife('hours');
   cacheTag('site', 'site:invite', 'site:company');
   return loadContent('/pages/invite', invitePageSchema, () => mock.invitePage, { prepare: filled(await getCompany()) });
+}
+
+export async function getComingSoonPage() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('site', 'site:coming-soon', 'site:company');
+  return loadContent('/pages/coming-soon', comingSoonPageSchema, () => mock.comingSoonPage, { prepare: filled(await getCompany()) });
+}
+
+const HOUR = 60 * 60;
+
+/**
+ * The festive look and the banners on right now (`GET /site/seasonal`).
+ * Kept for an hour like the rest — or only until the moment the backend
+ * says it next changes by itself (a festival starting at midnight, a banner
+ * ending), so a look starts on its day rather than up to an hour late.
+ */
+export async function getSeasonal() {
+  'use cache';
+  cacheTag('site', 'site:seasonal', 'site:company');
+  const seasonal = await loadContent('/seasonal', seasonalSchema, () => mock.seasonal, { prepare: filled(await getCompany()) });
+  const untilChange = seasonal.nextChangeAt ? Math.ceil((Date.parse(seasonal.nextChangeAt) - Date.now()) / 1000) : HOUR;
+  const revalidate = Math.min(HOUR, Math.max(60, untilChange));
+  cacheLife({ stale: Math.min(5 * 60, revalidate), revalidate, expire: 24 * HOUR });
+  return seasonal;
 }

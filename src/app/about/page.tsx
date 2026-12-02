@@ -3,12 +3,13 @@ import type { Metadata } from 'next';
 import { PageHero, SectionHeading } from '@/components/ui/blocks';
 import { Icon } from '@/components/ui/Icon';
 import { SmartLink } from '@/components/ui/SmartLink';
-import { getAboutPage } from '@/lib/content';
+import { getAboutPage, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 import { cx } from '@/lib/format';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getAboutPage();
-  return { title: page.seo.title, description: page.seo.description, alternates: { canonical: '/about' } };
+  const [page, site] = await Promise.all([getAboutPage(), getSiteConfig()]);
+  return pageMetadata(page.seo, '/about', site);
 }
 
 export default async function AboutPage() {

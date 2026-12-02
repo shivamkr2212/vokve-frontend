@@ -2,16 +2,22 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActiveNavLinks, MobileMenu, NavLinksView } from '@/components/client/Nav';
 import { ThemeToggle } from '@/components/client/ThemeToggle';
+import { Garland } from '@/components/festive/Garland';
 import { LogoMark } from '@/components/ui/Logo';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { StoreButtons } from '@/components/ui/StoreButtons';
 import { getSiteConfig } from '@/lib/content';
+import type { Festival } from '@/lib/content/schemas';
 
-/** A plain bar: the mark, the links, the theme switch and one button. */
-export async function SiteHeader() {
+/**
+ * A plain bar: the mark, the links, the theme switch and one button — with
+ * the festival's garland hanging from it while a festive look is on.
+ */
+export async function SiteHeader({ festival = null }: { festival?: Festival | null }) {
   const site = await getSiteConfig();
   return (
     <header className="no-print sticky top-0 z-50 border-b border-hairline bg-bg">
+      {festival ? <Garland festival={festival} /> : null}
       <div className="container-x flex h-16 items-center gap-2">
         <Link href="/" className="mr-4 flex items-center gap-2.5 rounded-md" aria-label={`${site.brand.name} — home`}>
           <LogoMark className="size-7" />

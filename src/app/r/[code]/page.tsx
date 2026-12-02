@@ -9,14 +9,17 @@ import { StoreButtons } from '@/components/ui/StoreButtons';
 import { getInvitePage, getSiteConfig } from '@/lib/content';
 import type { InvitePage as InviteContent, SiteConfig } from '@/lib/content/schemas';
 import { pad2 } from '@/lib/format';
+import { pageMetadata } from '@/lib/seo';
 
 /**
  * Where the app's share links land: ⚙ `support.inviteUrlBase`
  * (https://vokve.com/r, edited on the CRM's Contact & links page) + `/{code}`. The page itself is cached; only the code is read per request.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getInvitePage();
-  return { title: page.seo.title, description: page.seo.description, robots: { index: false, follow: true } };
+  const [page, site] = await Promise.all([getInvitePage(), getSiteConfig()]);
+  // Shared on WhatsApp more than any page, so it gets the share picture — but each code is personal: never listed.
+  const shared = pageMetadata(page.seo, '/r', site);
+  return { ...shared, alternates: null, openGraph: { ...shared.openGraph, url: undefined }, robots: { index: false, follow: true } };
 }
 
 /** What a member types or a messaging app mangles: case, spaces, dashes. */

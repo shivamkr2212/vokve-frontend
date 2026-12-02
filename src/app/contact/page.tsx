@@ -7,10 +7,11 @@ import { RichText } from '@/components/ui/RichText';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { cx } from '@/lib/format';
 import { getContactPage, getSiteConfig } from '@/lib/content';
+import { pageMetadata } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContactPage();
-  return { title: page.seo.title, description: page.seo.description, alternates: { canonical: '/contact' } };
+  const [page, site] = await Promise.all([getContactPage(), getSiteConfig()]);
+  return pageMetadata(page.seo, '/contact', site);
 }
 
 export default async function ContactPage() {
