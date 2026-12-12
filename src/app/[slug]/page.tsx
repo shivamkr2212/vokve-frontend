@@ -14,7 +14,7 @@ import { getLegalIndex } from '@/lib/content';
 const SLUG = /^[a-z0-9][a-z0-9-]{1,60}$/;
 
 /** Addresses that are pages of their own, even though the legal hub links them. */
-const OWN_ROUTES = new Set(['about', 'contact', 'delete-account', 'faq', 'legal', 'licenses']);
+const OWN_ROUTES = new Set(['about', 'contact', 'delete-account', 'faq', 'legal', 'licenses', 'photo-credits']);
 
 /**
  * The whole page is made before it is served, never a shell first: a

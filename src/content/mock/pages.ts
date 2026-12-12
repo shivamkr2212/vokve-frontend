@@ -4,6 +4,7 @@ import type {
   invitePageSchema,
   legalIndexSchema,
   licensesPageSchema,
+  photoCreditsPageSchema,
 } from '@/lib/content/schemas';
 
 /**
@@ -152,6 +153,14 @@ export const legalIndex = {
       icon: 'code',
       updatedAt: '2026-11-21',
     },
+    {
+      slug: 'photo-credits',
+      title: 'Photo credits',
+      summary: 'Who took the photos in the app that are not ours, and their licences.',
+      href: '/photo-credits',
+      icon: 'camera',
+      updatedAt: '2026-12-12',
+    },
   ],
 } satisfies z.input<typeof legalIndexSchema>;
 
@@ -205,6 +214,27 @@ export const licensesPage = {
     { name: 'Axios', version: '1.20.0', license: 'MIT', url: 'https://github.com/axios/axios' },
   ],
 } satisfies z.input<typeof licensesPageSchema>;
+
+/**
+ * MOCK — `GET /site/pages/photo-credits` (D-142). Empty on purpose: the
+ * credits are read from the panel's image library, so without the backend
+ * there is no honest list to show.
+ */
+export const photoCreditsPage = {
+  seo: {
+    title: 'Photo credits',
+    description: 'The photographers whose food and product photos appear in the VOKVE app, and the open licences we use them under.',
+  },
+  hero: {
+    eyebrow: 'Credits',
+    title: 'Photo credits',
+    subtitle: 'Some photos in the VOKVE app were taken by other people and shared under open licences. Thank you to each of them.',
+  },
+  intro:
+    'Each photo below was cropped to a square and resized for the app. Open a line to see the original photo, and its licence for the terms it is shared under.',
+  empty: 'Every photo in the app right now is our own.',
+  photos: [],
+} satisfies z.input<typeof photoCreditsPageSchema>;
 
 /**
  * MOCK — `GET /site/pages/invite`, behind the share links the backend writes

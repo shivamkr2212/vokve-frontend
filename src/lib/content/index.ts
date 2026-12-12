@@ -12,6 +12,7 @@ import {
   legalDocumentSchema,
   legalIndexSchema,
   licensesPageSchema,
+  photoCreditsPageSchema,
   seasonalSchema,
   siteCompanySchema,
   siteConfigSchema,
@@ -36,6 +37,7 @@ export const CONTENT_TAGS = [
   'site:contact',
   'site:deletion',
   'site:licenses',
+  'site:photo-credits',
   'site:invite',
   'site:company',
   'site:seasonal',
@@ -133,6 +135,20 @@ export async function getLicensesPage() {
   cacheLife('hours');
   cacheTag('site', 'site:licenses', 'site:company');
   return loadContent('/pages/licenses', licensesPageSchema, () => mock.licensesPage, { prepare: filled(await getCompany()) });
+}
+
+/**
+ * The Photo credits page. Tagged `site:photo-credits`, which the backend
+ * sends whenever a credited picture lands in the image library, is replaced
+ * or goes — the list follows the library without anyone editing it.
+ */
+export async function getPhotoCreditsPage() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('site', 'site:photo-credits', 'site:company');
+  return loadContent('/pages/photo-credits', photoCreditsPageSchema, () => mock.photoCreditsPage, {
+    prepare: filled(await getCompany()),
+  });
 }
 
 export async function getInvitePage() {

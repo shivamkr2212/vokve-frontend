@@ -578,6 +578,33 @@ export const licensesPageSchema = z.object({
 });
 export type LicensesPage = z.infer<typeof licensesPageSchema>;
 
+// ─── GET /site/pages/photo-credits ──────────────────────────────────────────
+
+/**
+ * The photos in the app that are somebody else's, each with the credit its
+ * open licence asks for (D-142). The list is read from the panel's image
+ * library — every credited picture carries its credit in its own file — so
+ * only the words around it are edited on the panel.
+ */
+export const photoCreditsPageSchema = z.object({
+  seo: seoSchema,
+  hero: sectionHead,
+  intro: z.string(),
+  empty: z.string(),
+  photos: z.array(
+    z.object({
+      imageUrl: z.string(),
+      usedFor: z.string(),
+      title: z.string().nullable(),
+      author: z.string().nullable(),
+      licence: z.string(),
+      licenceUrl: z.string().nullable(),
+      sourceUrl: z.string().nullable(),
+    }),
+  ),
+});
+export type PhotoCreditsPage = z.infer<typeof photoCreditsPageSchema>;
+
 // ─── GET /site/pages/invite ─────────────────────────────────────────────────
 
 export const invitePageSchema = z.object({

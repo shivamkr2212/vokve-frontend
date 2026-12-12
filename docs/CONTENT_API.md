@@ -33,6 +33,7 @@ A `404` on a document makes that page a 404; any other non-2xx fails the read.
 | `/site/faqs` | `faqPageSchema` | `mock/faqs.ts` | `/faq` | Website › FAQ (frame) + Help centre (questions) |
 | `/site/pages/contact` | `contactPageSchema` | `mock/pages.ts` → `contactPage` | `/contact` | Website › Contact |
 | `/site/pages/licenses` | `licensesPageSchema` | `mock/pages.ts` → `licensesPage` | `/licenses` | Website › Open-source licences |
+| `/site/pages/photo-credits` | `photoCreditsPageSchema` | `mock/pages.ts` → `photoCreditsPage` (no photos) | `/photo-credits` | Website › Photo credits (the words); the list is every credited picture on Images (D-142) |
 | `/site/pages/invite` | `invitePageSchema` | `mock/pages.ts` → `invitePage` | `/r/:code` (share links) | Website › Invite link |
 | `/site/pages/coming-soon` | `comingSoonPageSchema` | `mock/seasonal.ts` → `comingSoonPage` | `/coming-soon`, and the home section `comingSoon` | Website › Coming soon |
 | `/site/seasonal` | `seasonalSchema` | `mock/seasonal.ts` → `seasonal` | every page: the festive look, the banners | Website › Festive looks, Website › Banners |
@@ -218,7 +219,8 @@ Content-Type: application/json
 
 Tags: `site` (everything), `site:config`, `site:home`, `site:about`,
 `site:legal`, `site:legal:<slug>`, `site:faq`, `site:contact`,
-`site:deletion`, `site:licenses`, `site:invite`, `site:seasonal`,
+`site:deletion`, `site:licenses`, `site:photo-credits` (also sent when a
+credited picture is uploaded, replaced or deleted), `site:invite`, `site:seasonal`,
 `site:coming-soon`, `site:company` (every page
 that shows a contact detail — which is every page). An empty body refreshes
 everything. Without `CONTENT_REVALIDATE_SECRET` set, the route answers 404.

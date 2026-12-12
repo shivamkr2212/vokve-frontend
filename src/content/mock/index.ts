@@ -17,7 +17,7 @@ export { homePage } from './home';
 export { aboutPage } from './about';
 export { faqPage } from './faqs';
 export { deletionGuide } from './deletion';
-export { contactPage, legalIndex, licensesPage, invitePage } from './pages';
+export { contactPage, legalIndex, licensesPage, photoCreditsPage, invitePage } from './pages';
 export { comingSoonPage, seasonal } from './seasonal';
 
 export const legalDocuments: Record<string, unknown> = {
