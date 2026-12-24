@@ -169,7 +169,13 @@ export function SocialButtons({ config, next, onResult }: { config: WebConfig; n
         <>
           <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setGoogleReady(true)} />
           <div className="relative flex min-h-11 justify-center">
-            <div ref={googleSlot} className="w-full [&>div]:mx-auto" aria-label="Continue with Google" />
+            {/*
+              Google draws its button in a light iframe. On a dark page Chrome
+              backs a cross-origin iframe whose color scheme differs with
+              solid white, a box round the button; a light scheme here keeps
+              it transparent. The button's own theme still follows the page.
+            */}
+            <div ref={googleSlot} className="w-full [color-scheme:light] [&>div]:mx-auto" aria-label="Continue with Google" />
             {!googleReady ? <span className="btn btn-secondary absolute inset-0 w-full">Continue with Google</span> : null}
             {busy === 'google' && pending ? (
               <span className="absolute inset-0 grid place-items-center rounded-control bg-surface/80">{spinner}</span>
