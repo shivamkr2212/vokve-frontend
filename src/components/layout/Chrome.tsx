@@ -1,3 +1,4 @@
+import { CircleUserRound } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActiveNavLinks, MobileMenu, NavLinksView } from '@/components/client/Nav';
@@ -28,6 +29,11 @@ export async function SiteHeader({ festival = null }: { festival?: Festival | nu
         </Suspense>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle label={site.labels.themeToggle} />
+          {/* Always the same link, so every page stays cached: the proxy sends a signed-out visitor on to sign in. */}
+          <Link href="/account" prefetch={false} className="btn btn-secondary btn-sm px-2.5 sm:px-3" aria-label="Your VOKVE account">
+            <CircleUserRound className="size-4" aria-hidden="true" />
+            <span className="hidden md:inline">Your account</span>
+          </Link>
           <SmartLink href={site.headerCta.href} className="btn btn-primary btn-sm hidden sm:inline-flex">
             {site.headerCta.label}
           </SmartLink>
