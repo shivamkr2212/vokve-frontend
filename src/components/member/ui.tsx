@@ -169,12 +169,52 @@ export function PageSkeleton() {
   );
 }
 
-/** A product's picture, or its emoji on the raised surface when it has none. */
-export function ProductImage({ src, emoji, alt, className }: { src?: string | null; emoji: string; alt: string; className?: string }) {
+/** The shelves while they are read: the same grid and the same cards, so nothing moves when they arrive. */
+export function ShelfSkeleton({ filters = false, count = 8 }: { filters?: boolean; count?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      {filters ? (
+        <>
+          <div className="mb-3 flex gap-1.5 overflow-hidden pb-1">
+            {[0, 1, 2, 3, 4].map(i => (
+              <span key={i} className="chip w-24 shrink-0 animate-pulse">&nbsp;</span>
+            ))}
+          </div>
+          <div className="mb-4 flex gap-1.5 overflow-hidden pb-1">
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <span key={i} className="chip w-20 shrink-0 animate-pulse">&nbsp;</span>
+            ))}
+          </div>
+          <div className="mb-4 flex justify-end">
+            <span className="chip w-64 animate-pulse">&nbsp;</span>
+          </div>
+        </>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="card animate-pulse overflow-hidden">
+            <div className="aspect-square bg-raised" />
+            <div className="p-3.5">
+              <div className="h-5 w-4/5 rounded-md bg-raised" />
+              <div className="mt-2.5 h-6 w-1/2 rounded-md bg-raised" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A product's picture, or its emoji on the raised surface when it has none.
+ * `first` is the picture a page opens on: fetched at once, not when the
+ * browser gets round to noticing it is in view.
+ */
+export function ProductImage({ src, emoji, alt, className, first = false }: { src?: string | null; emoji: string; alt: string; className?: string; first?: boolean }) {
   return src ? (
     // Product photos come from the API's media host; plain <img> so no image proxy needs to know it.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} loading="lazy" decoding="async" className={cx('rounded-control bg-raised object-cover', className)} />
+    <img src={src} alt={alt} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : undefined} decoding="async" className={cx('rounded-control bg-raised object-cover', className)} />
   ) : (
     <span className={cx('grid place-items-center rounded-control bg-raised text-3xl', className)} role="img" aria-label={alt}>
       {emoji}

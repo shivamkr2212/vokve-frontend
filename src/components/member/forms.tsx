@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, Heart, LoaderCircle, LogOut, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { useActionState, useEffect, useId, useState, useTransition } from 'react';
+import { useActionState, useEffect, useId, useOptimistic, useState, useTransition } from 'react';
 import {
   addAddress, addToCart, buyNow, deleteFood, logFood, logWater, markAllNotificationsRead, markNotificationRead, placeOrder, removeBrowser,
   setCartLine, signOut, toggleWishlist, type ActionState,
@@ -128,18 +128,27 @@ export function ProductBuyBox({
 
 export function WishlistButton({ itemId, saved, compact = false }: { itemId: string; saved: boolean; compact?: boolean }) {
   const [state, action, pending] = useActionState(toggleWishlist, IDLE);
+  // The heart answers the tap; the server is told behind it. If it refuses,
+  // the heart goes back to what is really saved and the reason is said.
+  const [shown, setShown] = useOptimistic(saved);
   return (
-    <form action={action} className="inline-flex flex-col items-start gap-1">
+    <form
+      action={form => {
+        setShown(!saved);
+        action(form);
+      }}
+      className="inline-flex flex-col items-start gap-1"
+    >
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="saved" value={saved ? '1' : '0'} />
       <button
-        className={cx(compact ? 'grid size-9 place-items-center rounded-full bg-surface/90 shadow-float' : 'btn btn-secondary', pending && 'opacity-60')}
-        aria-pressed={saved}
-        aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+        className={cx(compact ? 'grid size-9 place-items-center rounded-full bg-surface/90 shadow-float' : 'btn btn-secondary')}
+        aria-pressed={shown}
+        aria-label={shown ? 'Remove from wishlist' : 'Save to wishlist'}
         disabled={pending}
       >
-        <Heart className={cx('size-4', saved ? 'fill-brand text-brand' : 'text-ink-2')} aria-hidden="true" />
-        {compact ? null : saved ? 'Saved' : 'Save to wishlist'}
+        <Heart className={cx('size-4', shown ? 'fill-brand text-brand' : 'text-ink-2')} aria-hidden="true" />
+        {compact ? null : shown ? 'Saved' : 'Save to wishlist'}
       </button>
       {!compact ? <Note state={state} /> : null}
     </form>
@@ -150,20 +159,29 @@ export function WishlistButton({ itemId, saved, compact = false }: { itemId: str
 
 export function CartLineStepper({ itemId, quantity, size, color }: { itemId: string; quantity: number; size: string | null; color: string | null }) {
   const [state, action, pending] = useActionState(setCartLine, IDLE);
+  // The new number shows at once; the coins beside it wait for the server,
+  // which is the only one that works them out.
+  const [shown, setShown] = useOptimistic(quantity);
   const button = (next: number, label: string, icon: React.ReactNode) => (
     <button name="quantity" value={next} className="grid size-9 place-items-center disabled:opacity-40" aria-label={label} disabled={pending}>
       {icon}
     </button>
   );
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form
+      action={form => {
+        setShown(Number(form.get('quantity')));
+        action(form);
+      }}
+      className={cx('flex flex-col items-end gap-1 transition-opacity', shown === 0 && 'opacity-40')}
+    >
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="size" value={size ?? ''} />
       <input type="hidden" name="color" value={color ?? ''} />
       <div className="flex items-center gap-1">
         <div className="flex items-center rounded-control bg-raised">
           {button(quantity - 1, 'One fewer', <Minus className="size-4" aria-hidden="true" />)}
-          <span className="w-7 text-center font-mono tabular-nums">{pending ? '…' : quantity}</span>
+          <span className="w-7 text-center font-mono tabular-nums">{shown}</span>
           {button(Math.min(10, quantity + 1), 'One more', <Plus className="size-4" aria-hidden="true" />)}
         </div>
         {button(0, 'Remove', <Trash2 className="size-4 text-ink-3" aria-hidden="true" />)}

@@ -17,7 +17,7 @@ import type { Festival } from '@/lib/content/schemas';
 export async function SiteHeader({ festival = null }: { festival?: Festival | null }) {
   const site = await getSiteConfig();
   return (
-    <header className="no-print sticky top-0 z-50 border-b border-hairline bg-bg">
+    <header className="site-header no-print sticky top-0 z-50 border-b border-hairline bg-bg">
       {festival ? <Garland festival={festival} /> : null}
       <div className="container-x flex h-16 items-center gap-2">
         <Link href="/" className="mr-4 flex items-center gap-2.5 rounded-md" aria-label={`${site.brand.name} — home`}>

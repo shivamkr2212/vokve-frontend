@@ -596,6 +596,47 @@
   text-decoration-color: currentColor;
 }
 
+/* ─── From one page to the next ──────────────────────────────────────────── */
+
+/* The fade itself is set off by app/template.tsx. The bar stays where it is:
+   it is what tells a visitor the page changed and not the site. */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(.page) {
+  animation: 110ms var(--ease-standard) both page-fade reverse;
+}
+::view-transition-new(.page) {
+  animation: 200ms var(--ease-standard) 70ms both page-fade;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* A tap made during the fade is still a tap. */
+::view-transition {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
 /* ─── Print ──────────────────────────────────────────────────────────────── */
 
 @media print {

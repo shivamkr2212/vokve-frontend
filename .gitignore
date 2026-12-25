@@ -16,6 +16,8 @@
 # next.js
 .next
 /.next/
+# The build before this one (deploy/deploy.sh).
+/.next.last/
 /out/
 
 # production

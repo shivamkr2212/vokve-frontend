@@ -72,6 +72,7 @@ async function Product({ params }: { params: PageProps<'/account/shop/[id]'>['pa
               <ProductImage
                 key={src ?? i}
                 src={src}
+                first={i === 0}
                 emoji={item.emoji}
                 alt={i === 0 ? item.title : `${item.title}, picture ${i + 1}`}
                 className="aspect-square w-full shrink-0 snap-center rounded-card text-8xl"

@@ -109,7 +109,7 @@ export default async function AboutPage() {
                 <li key={member.name} className="card p-6 text-center">
                   {member.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- photos come from the backend's media host
-                    <img src={member.photoUrl} alt="" className="mx-auto size-24 rounded-full object-cover" />
+                    <img src={member.photoUrl} alt="" loading="lazy" decoding="async" className="mx-auto size-24 rounded-full object-cover" />
                   ) : (
                     <span className="icon-box mx-auto rounded-full [--size:6rem] text-2xl">
                       {member.name

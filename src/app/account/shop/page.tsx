@@ -1,9 +1,9 @@
-import { Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ProductCard } from '@/components/member/ProductCard';
-import { Coins, Empty, Failed, PageSkeleton, PageTitle } from '@/components/member/ui';
+import { ShopSearch, ShopSearchPlaceholder } from '@/components/member/ShopSearch';
+import { Coins, Empty, Failed, PageTitle, ShelfSkeleton } from '@/components/member/ui';
 import { cx } from '@/lib/format';
 import { memberRead, memberTry } from '@/lib/member/server';
 import type { ShopCategory, ShopDepartment, ShopItem, Wallet } from '@/lib/member/types';
@@ -21,7 +21,16 @@ const SORTS = [
 const word = (v: unknown, max = 60) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : undefined);
 const slug = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : undefined);
 
-async function Content({ searchParams }: { searchParams: PageProps<'/account/shop'>['searchParams'] }) {
+async function Balance() {
+  const wallet = await memberRead<Wallet>('/wallet');
+  return (
+    <span className="chip">
+      You have <Coins amount={wallet.balance} className="text-ink" />
+    </span>
+  );
+}
+
+async function Shelves({ searchParams }: { searchParams: PageProps<'/account/shop'>['searchParams'] }) {
   const query = await searchParams;
   const q = word(query.q);
   const department = slug(query.department);
@@ -29,8 +38,7 @@ async function Content({ searchParams }: { searchParams: PageProps<'/account/sho
   const sort = SORTS.find(([v]) => v === query.sort)?.[0] ?? 'popular';
   const cursor = typeof query.cursor === 'string' && /^[\w.:-]{1,64}$/.test(query.cursor) ? query.cursor : undefined;
 
-  const [wallet, items, cats, saved] = await Promise.all([
-    memberRead<Wallet>('/wallet'),
+  const [items, cats, saved] = await Promise.all([
     memberTry<{ data: ShopItem[]; nextCursor: string | null; total?: number }>('/shop/items', { q, department, category, sort, cursor, limit: 24 }),
     memberTry<{ data: ShopCategory[]; departments: ShopDepartment[] }>('/shop/categories'),
     memberTry<{ data: string[] }>('/wishlist/ids'),
@@ -48,23 +56,6 @@ async function Content({ searchParams }: { searchParams: PageProps<'/account/sho
 
   return (
     <>
-      <PageTitle
-        title="Shop"
-        lead="Rewards you buy with the coins you walked for. Your cart and wishlist are the same as in the app."
-        action={
-          <span className="chip">
-            You have <Coins amount={wallet.balance} className="text-ink" />
-          </span>
-        }
-      />
-
-      <form action="/account/shop" className="relative mb-4" role="search">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-        <label htmlFor="shop-q" className="sr-only">Search the shop</label>
-        <input id="shop-q" name="q" defaultValue={q} maxLength={60} placeholder="Search tees, bottles, mats…" className="input pl-10" type="search" />
-        {department ? <input type="hidden" name="department" value={department} /> : null}
-      </form>
-
       {departments.length ? (
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" aria-label="Departments">
           <Link href={href({ department: undefined, category: undefined, cursor: undefined })} className={cx('chip shrink-0', !department && 'bg-ink text-bg')}>
@@ -131,8 +122,22 @@ async function Content({ searchParams }: { searchParams: PageProps<'/account/sho
 
 export default function ShopPage(props: PageProps<'/account/shop'>) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Content searchParams={props.searchParams} />
-    </Suspense>
+    <>
+      <PageTitle
+        title="Shop"
+        lead="Rewards you buy with the coins you walked for. Your cart and wishlist are the same as in the app."
+        action={
+          <Suspense fallback={<span className="chip w-28 animate-pulse" aria-hidden="true">&nbsp;</span>}>
+            <Balance />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<ShopSearchPlaceholder />}>
+        <ShopSearch />
+      </Suspense>
+      <Suspense fallback={<ShelfSkeleton filters />}>
+        <Shelves searchParams={props.searchParams} />
+      </Suspense>
+    </>
   );
 }
